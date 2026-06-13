@@ -1,193 +1,38 @@
-// import { useNavigate, Link } from "react-router-dom";
-// import {
-//   LayoutDashboard,
-//   FilePlus,
-//   ClipboardCheck,
-//   LogOut,
-//   User,
-// } from "lucide-react";
-
-// const Layout = ({ children }) => {
-//   const navigate = useNavigate();
-//   const user = JSON.parse(localStorage.getItem("userInfo"));
-
-//   const logout = () => {
-//     localStorage.removeItem("userInfo");
-//     navigate("/");
-//   };
-
-//   return (
-//     <div className="flex min-h-screen bg-gray-50">
-//       {/* Sidebar */}
-//       <aside className="w-64 bg-indigo-900 text-white flex flex-col p-6 shadow-xl">
-//         <div className="text-2xl font-black mb-10 flex items-center gap-2">
-//           <span className="bg-white text-indigo-900 p-1 rounded">AI</span>{" "}
-//           Assess
-//         </div>
-
-//         <nav className="flex-1 space-y-4">
-//           {user?.role === "teacher" ? (
-//             <>
-//               <Link
-//                 to="/teacher-dashboard"
-//                 className="flex items-center gap-3 p-3 hover:bg-indigo-800 rounded-lg transition"
-//               >
-//                 <ClipboardCheck size={20} /> Submissions
-//               </Link>
-//               <Link
-//                 to="/create-test"
-//                 className="flex items-center gap-3 p-3 hover:bg-indigo-800 rounded-lg transition"
-//               >
-//                 <FilePlus size={20} /> Create Test
-//               </Link>
-//             </>
-//           ) : (
-//             <>
-//               <Link
-//                 to="/student-dashboard"
-//                 className="flex items-center gap-3 p-3 hover:bg-indigo-800 rounded-lg transition"
-//               >
-//                 <LayoutDashboard size={20} /> Take Test
-//               </Link>
-//               <Link
-//                 to="/student-results"
-//                 className="flex items-center gap-3 p-3 hover:bg-indigo-800 rounded-lg transition"
-//               >
-//                 <ClipboardCheck size={20} /> My Results
-//               </Link>
-//             </>
-//           )}
-//         </nav>
-
-//         <div className="mt-auto border-t border-indigo-700 pt-6">
-//           <div className="flex items-center gap-3 mb-4">
-//             <div className="bg-indigo-700 p-2 rounded-full">
-//               <User size={20} />
-//             </div>
-//             <div className="text-sm truncate font-medium">{user?.name}</div>
-//           </div>
-//           <button
-//             onClick={logout}
-//             className="flex items-center gap-3 p-3 w-full text-red-300 hover:bg-red-900/30 rounded-lg transition"
-//           >
-//             <LogOut size={20} /> Logout
-//           </button>
-//         </div>
-//       </aside>
-
-//       {/* Main Content Area */}
-//       <main className="flex-1 overflow-y-auto p-10">{children}</main>
-//     </div>
-//   );
-// };
-
-// export default Layout;
-
-import { useNavigate, Link, useLocation } from "react-router-dom";
-import {
-  LayoutDashboard,
-  FilePlus,
-  ClipboardCheck,
-  LogOut,
-  User,
-  GraduationCap,
-} from "lucide-react";
+import { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { ClipboardCheck, FilePlus, GraduationCap, LayoutDashboard, LogOut, Menu, User, X } from "lucide-react";
+import { getStoredUser } from "../lib/api";
 
 const Layout = ({ children }) => {
-  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
   const location = useLocation();
-  const user = JSON.parse(localStorage.getItem("userInfo"));
+  const navigate = useNavigate();
+  const user = getStoredUser();
 
   const logout = () => {
     localStorage.removeItem("userInfo");
     navigate("/");
   };
-
-  // Helper function to figure out if link is active
-  const isActive = (path) => location.pathname === path;
+  const links = user?.role === "teacher"
+    ? [{ to: "/teacher-dashboard", label: "Submissions", icon: ClipboardCheck }, { to: "/create-test", label: "Create test", icon: FilePlus }]
+    : [{ to: "/student-dashboard", label: "Take test", icon: LayoutDashboard }, { to: "/student-results", label: "My results", icon: GraduationCap }];
 
   return (
-    <div className="flex min-h-screen bg-gray-50">
-      {/* Sidebar navigation element */}
-      <aside className="w-64 bg-indigo-950 text-white flex flex-col p-6 shadow-xl z-20">
-        <div className="text-2xl font-black mb-12 flex items-center gap-2 tracking-tighter">
-          <div className="bg-white text-indigo-950 px-2 py-0.5 rounded font-black italic text-xl shadow-sm">
-            AI
-          </div>
-          <span>Assess</span>
-        </div>
-
-        <nav className="flex-1 space-y-2">
-          {user?.role === "teacher" ? (
-            <>
-              <Link
-                to="/teacher-dashboard"
-                className={`flex items-center gap-3 p-3.5 rounded-xl font-bold text-sm tracking-tight transition-all ${
-                  isActive("/teacher-dashboard")
-                    ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/10"
-                    : "text-indigo-200 hover:bg-indigo-900/50 hover:text-white"
-                }`}
-              >
-                <ClipboardCheck size={18} /> Submissions
-              </Link>
-              <Link
-                to="/create-test"
-                className={`flex items-center gap-3 p-3.5 rounded-xl font-bold text-sm tracking-tight transition-all ${
-                  isActive("/create-test")
-                    ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/10"
-                    : "text-indigo-200 hover:bg-indigo-900/50 hover:text-white"
-                }`}
-              >
-                <FilePlus size={18} /> Create Test
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link
-                to="/student-dashboard"
-                className={`flex items-center gap-3 p-3.5 rounded-xl font-bold text-sm tracking-tight transition-all ${
-                  isActive("/student-dashboard")
-                    ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/10"
-                    : "text-indigo-200 hover:bg-indigo-900/50 hover:text-white"
-                }`}
-              >
-                <LayoutDashboard size={18} /> Take Test
-              </Link>
-              <Link
-                to="/student-results"
-                className={`flex items-center gap-3 p-3.5 rounded-xl font-bold text-sm tracking-tight transition-all ${
-                  isActive("/student-results")
-                    ? "bg-indigo-600 text-white shadow-lg shadow-indigo-600/10"
-                    : "text-indigo-200 hover:bg-indigo-900/50 hover:text-white"
-                }`}
-              >
-                <GraduationCap size={18} /> My Results
-              </Link>
-            </>
-          )}
+    <div className="min-h-screen bg-slate-50 lg:flex">
+      <button onClick={() => setOpen(true)} className="fixed left-4 top-4 z-30 rounded-xl bg-slate-950 p-3 text-white shadow-lg lg:hidden" aria-label="Open navigation"><Menu /></button>
+      {open && <button aria-label="Close navigation overlay" className="fixed inset-0 z-30 bg-slate-950/50 lg:hidden" onClick={() => setOpen(false)} />}
+      <aside className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-slate-950 p-6 text-white shadow-xl transition-transform lg:static lg:translate-x-0 ${open ? "translate-x-0" : "-translate-x-full"}`}>
+        <button onClick={() => setOpen(false)} className="absolute right-4 top-4 text-slate-400 lg:hidden" aria-label="Close navigation"><X /></button>
+        <Link to="/" className="flex items-center gap-2 text-2xl font-black tracking-tight"><span className="rounded bg-white px-2 py-0.5 text-slate-950">AI</span> Assess</Link>
+        <nav className="mt-12 flex-1 space-y-2">
+          {links.map(({ to, label, icon: Icon }) => <Link key={to} to={to} onClick={() => setOpen(false)} className={`flex items-center gap-3 rounded-xl p-3.5 text-sm font-bold transition ${location.pathname === to ? "bg-indigo-600 text-white" : "text-slate-300 hover:bg-slate-800 hover:text-white"}`}><Icon size={18} /> {label}</Link>)}
         </nav>
-
-        {/* User profile tracking information card */}
-        <div className="mt-auto border-t border-indigo-900/60 pt-6">
-          <div className="flex items-center gap-3 mb-5 p-1">
-            <div className="bg-indigo-900 text-indigo-300 p-2.5 rounded-xl border border-indigo-800/50">
-              <User size={18} />
-            </div>
-            <div className="text-sm truncate font-bold text-white tracking-tight">
-              {user?.name}
-            </div>
-          </div>
-          <button
-            onClick={logout}
-            className="flex items-center gap-3 p-3.5 w-full text-red-300 hover:bg-red-950/40 rounded-xl font-bold text-sm transition-all"
-          >
-            <LogOut size={18} /> Logout
-          </button>
+        <div className="border-t border-slate-800 pt-5">
+          <div className="mb-4 flex items-center gap-3"><span className="rounded-xl bg-slate-800 p-2 text-indigo-300"><User size={18} /></span><div className="min-w-0"><p className="truncate text-sm font-bold">{user?.name}</p><p className="text-xs capitalize text-slate-500">{user?.role}</p></div></div>
+          <button onClick={logout} className="flex w-full items-center gap-3 rounded-xl p-3 text-sm font-bold text-rose-300 hover:bg-rose-950/50"><LogOut size={18} /> Logout</button>
         </div>
       </aside>
-
-      {/* Main Content Render Box */}
-      <main className="flex-1 overflow-y-auto p-10 h-screen">{children}</main>
+      <main className="min-w-0 flex-1 p-5 pt-20 lg:h-screen lg:overflow-y-auto lg:p-10">{children}</main>
     </div>
   );
 };

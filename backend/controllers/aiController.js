@@ -1,538 +1,226 @@
-// // // const { GoogleGenerativeAI } = require("@google/generative-ai");
-// // // const Submission = require("../models/Submission");
-
-// // // // ✅ Initialize Gemini with the API Key from .env
-// // // const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-
-// // // exports.evaluateSubmission = async (req, res) => {
-// // //   try {
-// // //     const { submissionId } = req.body;
-
-// // //     // 1. Fetch submission and populate the test paper questions
-// // //     const submission =
-// // //       await Submission.findById(submissionId).populate("testPaper");
-
-// // //     if (!submission) {
-// // //       return res.status(404).json({ message: "Submission not found" });
-// // //     }
-
-// // //     // ✅ Using the latest model
-// // //     const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
-
-// // //     const evaluatedAnswers = [];
-// // //     let totalScore = 0;
-
-// // //     // 2. Loop through each student answer for evaluation
-// // //     for (let i = 0; i < submission.answers.length; i++) {
-// // //       const studentAns = submission.answers[i].answerText;
-// // //       const questionData = submission.testPaper.questions[i];
-
-// // //       // Optimized prompt to force strictly formatted JSON
-// // //       const prompt = `
-// // //         You are an expert academic professor in the field of ${submission.testPaper.domain}.
-// // //         Task: Grade the student's answer based on professional accuracy.
-
-// // //         Question: ${questionData.questionText}
-// // //         Student Answer: ${studentAns}
-// // //         Max Marks: ${questionData.maxMarks}
-
-// // //         Return ONLY a JSON object with this exact structure:
-// // //         {
-// // //           "score": number,
-// // //           "strongPoint": "text",
-// // //           "weakPoint": "text",
-// // //           "suggestion": "text"
-// // //         }
-// // //       `;
-
-// // //       try {
-// // //         const result = await model.generateContent(prompt);
-// // //         const response = await result.response;
-// // //         let text = response.text();
-
-// // //         console.log(`--- Gemini Output for Q${i + 1} ---`);
-// // //         console.log(text);
-
-// // //         // ✅ STEP 1: RESILIENT EXTRACTION
-// // //         // This regex finds the first '{' and the last '}' and everything in between
-// // //         const jsonMatch = text.match(/\{[\s\S]*\}/);
-
-// // //         let feedback = {
-// // //           score: 0,
-// // //           strongPoint: "Manual Review Required",
-// // //           weakPoint: "AI formatting error",
-// // //           suggestion: "Please check terminal logs",
-// // //         };
-
-// // //         if (jsonMatch) {
-// // //           try {
-// // //             // ✅ STEP 2: PARSE THE MATCHED STRING
-// // //             feedback = JSON.parse(jsonMatch[0]);
-// // //           } catch (parseError) {
-// // //             console.error("❌ Inner JSON Parse Error:", parseError.message);
-// // //           }
-// // //         }
-
-// // //         // ✅ STEP 3: DATA NORMALIZATION
-// // //         // Ensure marksObtained is always a number and feedback is never undefined
-// // //         const finalScore = Number(feedback.score) || 0;
-
-// // //         evaluatedAnswers.push({
-// // //           questionId: questionData._id,
-// // //           answerText: studentAns,
-// // //           strongPoint: feedback.strongPoint || "Correct points noted.",
-// // //           weakPoint: feedback.weakPoint || "Conceptual gaps identified.",
-// // //           suggestion: feedback.suggestion || "Review the core concepts.",
-// // //           marksObtained:
-// // //             finalScore > questionData.maxMarks
-// // //               ? questionData.maxMarks
-// // //               : finalScore,
-// // //         });
-
-// // //         totalScore += finalScore;
-// // //       } catch (err) {
-// // //         console.error(`❌ Gemini Question ${i + 1} Error:`, err.message);
-
-// // //         evaluatedAnswers.push({
-// // //           questionId: questionData._id,
-// // //           answerText: studentAns,
-// // //           strongPoint: "Review Required",
-// // //           weakPoint: "AI analysis failed (Check API/Model)",
-// // //           suggestion: "Teacher must grade this manually.",
-// // //           marksObtained: 0,
-// // //         });
-// // //       }
-// // //     }
-
-// // //     // 3. Update the submission document in MongoDB
-// // //     submission.answers = evaluatedAnswers;
-// // //     submission.totalScore = totalScore;
-
-// // //     await submission.save();
-
-// // //     // 4. Send success response back to Frontend
-// // //     res.json({
-// // //       message: "✅ AI Evaluation complete. UI updated.",
-// // //       totalScore,
-// // //       submission,
-// // //     });
-// // //   } catch (error) {
-// // //     console.error("❌ CRITICAL EVALUATION FAILURE:", error.message);
-// // //     res.status(500).json({
-// // //       message: "Global evaluation failure",
-// // //       error: error.message,
-// // //     });
-// // //   }
-// // // };
-
-// // const { GoogleGenerativeAI } = require("@google/generative-ai");
-// // const Submission = require("../models/Submission");
-
-// // // ✅ Initialize Gemini with the API Key from .env
-// // const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-
-// // exports.evaluateSubmission = async (req, res) => {
-// //   try {
-// //     const { submissionId } = req.body;
-
-// //     // 1. Fetch submission and populate the test paper questions
-// //     const submission =
-// //       await Submission.findById(submissionId).populate("testPaper");
-
-// //     if (!submission) {
-// //       return res.status(404).json({ message: "Submission not found" });
-// //     }
-
-// //     // ✅ Using the latest model
-// //     const model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
-
-// //     const evaluatedAnswers = [];
-// //     let totalScore = 0;
-
-// //     // 2. Loop through each student answer for evaluation
-// //     for (let i = 0; i < submission.answers.length; i++) {
-// //       const studentAns = submission.answers[i].answerText;
-// //       const questionData = submission.testPaper.questions[i];
-
-// //       // Optimized prompt to force strictly formatted JSON
-// //       const prompt = `
-// //         You are an expert academic professor in the field of ${submission.testPaper.domain}.
-// //         Task: Grade the student's answer based on professional accuracy.
-
-// //         Question: ${questionData.questionText}
-// //         Student Answer: ${studentAns}
-// //         Max Marks: ${questionData.maxMarks}
-
-// //         Return ONLY a JSON object with this exact structure:
-// //         {
-// //           "score": number,
-// //           "strongPoint": "text",
-// //           "weakPoint": "text",
-// //           "suggestion": "text"
-// //         }
-// //       `;
-
-// //       try {
-// //         const result = await model.generateContent(prompt);
-// //         const response = await result.response;
-// //         let text = response.text();
-
-// //         console.log(`--- Gemini Output for Q${i + 1} ---`);
-// //         console.log(text);
-
-// //         // ✅ STEP 1: RESILIENT EXTRACTION
-// //         const jsonMatch = text.match(/\{[\s\S]*\}/);
-
-// //         let feedback = {
-// //           score: 0,
-// //           strongPoint: "Manual Review Required",
-// //           weakPoint: "AI formatting error",
-// //           suggestion: "Please check terminal logs",
-// //         };
-
-// //         if (jsonMatch) {
-// //           try {
-// //             // ✅ STEP 2: PARSE THE MATCHED STRING
-// //             feedback = JSON.parse(jsonMatch[0]);
-// //           } catch (parseError) {
-// //             console.error("❌ Inner JSON Parse Error:", parseError.message);
-// //           }
-// //         }
-
-// //         // ✅ STEP 3: DATA NORMALIZATION
-// //         const finalScore = Number(feedback.score) || 0;
-
-// //         evaluatedAnswers.push({
-// //           questionId: questionData._id,
-// //           answerText: studentAns,
-// //           strongPoint: feedback.strongPoint || "Correct points noted.",
-// //           weakPoint: feedback.weakPoint || "Conceptual gaps identified.",
-// //           suggestion: feedback.suggestion || "Review the core concepts.",
-// //           marksObtained:
-// //             finalScore > questionData.maxMarks
-// //               ? questionData.maxMarks
-// //               : finalScore,
-// //         });
-
-// //         totalScore += finalScore;
-// //       } catch (err) {
-// //         console.error(`❌ Gemini Question ${i + 1} Error:`, err.message);
-
-// //         evaluatedAnswers.push({
-// //           questionId: questionData._id,
-// //           answerText: studentAns,
-// //           strongPoint: "Review Required",
-// //           weakPoint: "AI analysis failed (Check API/Model)",
-// //           suggestion: "Teacher must grade this manually.",
-// //           marksObtained: 0,
-// //         });
-// //       }
-// //     }
-
-// //     // 3. Update the submission document in MongoDB
-// //     submission.answers = evaluatedAnswers;
-// //     submission.totalScore = totalScore;
-
-// //     // ✅ CRITICAL FIX: Explicitly tracking evaluation completion via structural status
-// //     submission.status = "Graded";
-
-// //     await submission.save();
-
-// //     // 4. Send success response back to Frontend
-// //     res.json({
-// //       message: "✅ AI Evaluation complete. UI updated.",
-// //       totalScore,
-// //       submission,
-// //     });
-// //   } catch (error) {
-// //     console.error("❌ CRITICAL EVALUATION FAILURE:", error.message);
-// //     res.status(500).json({
-// //       message: "Global evaluation failure",
-// //       error: error.message,
-// //     });
-// //   }
-// // };
-
-// const { GoogleGenerativeAI } = require("@google/generative-ai");
-// const Submission = require("../models/Submission");
-
-// // ✅ Initialize Gemini
-// const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
-
-// exports.evaluateSubmission = async (req, res) => {
-//   try {
-//     const { submissionId } = req.body;
-
-//     const submission =
-//       await Submission.findById(submissionId).populate("testPaper");
-//     if (!submission) {
-//       return res.status(404).json({ message: "Submission not found" });
-//     }
-
-//     // ✅ RESILIENCY LAYER: Try Gemini 3 Preview, fallback to Stable Gemini 2.5 on 503
-//     let model;
-//     try {
-//       model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
-//     } catch (e) {
-//       console.log("⚠️ Switching to fallback model gemini-2.5-flash");
-//       model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
-//     }
-
-//     const evaluatedAnswers = [];
-//     let totalScore = 0;
-
-//     for (let i = 0; i < submission.answers.length; i++) {
-//       const studentAns = submission.answers[i].answerText;
-//       const questionData = submission.testPaper.questions[i];
-
-//       const prompt = `
-//         You are an expert academic professor in the field of ${submission.testPaper.domain}.
-//         Task: Grade the student's answer based on professional accuracy.
-
-//         Question: ${questionData.questionText}
-//         Student Answer: ${studentAns}
-//         Max Marks: ${questionData.maxMarks}
-
-//         Return ONLY a JSON object with this exact structure:
-//         {
-//           "score": number,
-//           "strongPoint": "text",
-//           "weakPoint": "text",
-//           "suggestion": "text"
-//         }
-//       `;
-
-//       try {
-//         // ✅ INNER FALLBACK: If a specific call hits a 503, retry once with the stable model
-//         let result;
-//         try {
-//           result = await model.generateContent(prompt);
-//         } catch (apiErr) {
-//           if (
-//             apiErr.message.includes("503") ||
-//             apiErr.message.includes("demand")
-//           ) {
-//             console.log(
-//               `🔄 503 Hit on Q${i + 1}. Retrying with stable gemini-2.5-flash...`,
-//             );
-//             const fallbackModel = genAI.getGenerativeModel({
-//               model: "gemini-2.5-flash",
-//             });
-//             result = await fallbackModel.generateContent(prompt);
-//           } else {
-//             throw apiErr;
-//           }
-//         }
-
-//         const response = await result.response;
-//         let text = response.text();
-
-//         const jsonMatch = text.match(/\{[\s\S]*\}/);
-//         let feedback = {
-//           score: 0,
-//           strongPoint: "Manual Review Required",
-//           weakPoint: "AI formatting error",
-//           suggestion: "Please check terminal logs",
-//         };
-
-//         if (jsonMatch) {
-//           try {
-//             feedback = JSON.parse(jsonMatch[0]);
-//           } catch (parseError) {
-//             console.error("❌ Inner JSON Parse Error:", parseError.message);
-//           }
-//         }
-
-//         const finalScore = Number(feedback.score) || 0;
-
-//         evaluatedAnswers.push({
-//           questionId: questionData._id,
-//           answerText: studentAns,
-//           strongPoint: feedback.strongPoint || "Correct points noted.",
-//           weakPoint: feedback.weakPoint || "Conceptual gaps identified.",
-//           suggestion: feedback.suggestion || "Review the core concepts.",
-//           marksObtained:
-//             finalScore > questionData.maxMarks
-//               ? questionData.maxMarks
-//               : finalScore,
-//         });
-
-//         totalScore += finalScore;
-//       } catch (err) {
-//         console.error(`❌ Gemini Question ${i + 1} Error:`, err.message);
-
-//         evaluatedAnswers.push({
-//           questionId: questionData._id,
-//           answerText: studentAns,
-//           strongPoint: "Review Required",
-//           weakPoint: "AI temporarily overloaded. Please re-run.",
-//           suggestion: "Teacher must verify execution details.",
-//           marksObtained: 0,
-//         });
-//       }
-//     }
-
-//     // 3. Update the submission document in MongoDB
-//     submission.answers = evaluatedAnswers;
-//     submission.totalScore = totalScore;
-
-//     // ✅ FIXING SCHEMA VALIDATION ENUM ERROR:
-//     // Change this to whatever valid string your submission model uses (likely "Completed" or "Reviewed")
-//     // If you don't know it, you can safely remove this line completely, because totalScore alone triggers the UI change!
-//     submission.status = "Completed";
-
-//     await submission.save();
-
-//     res.json({
-//       message: "✅ AI Evaluation complete.",
-//       totalScore,
-//       submission,
-//     });
-//   } catch (error) {
-//     console.error("❌ CRITICAL EVALUATION FAILURE:", error.message);
-//     res.status(500).json({
-//       message: "Global evaluation failure",
-//       error: error.message,
-//     });
-//   }
-// };
-
+const mongoose = require("mongoose");
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 const Submission = require("../models/Submission");
 
-// ✅ Initialize Gemini
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const getModel = (modelName) => {
+  if (!process.env.GEMINI_API_KEY) {
+    throw new Error("GEMINI_API_KEY is not configured.");
+  }
+  const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+  return genAI.getGenerativeModel({
+    model: modelName,
+    generationConfig: { responseMimeType: "application/json" },
+  });
+};
+
+const sleep = (milliseconds) =>
+  new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+const isTransientGeminiError = (error) => {
+  const status = Number(error?.status || error?.response?.status);
+  const message = String(error?.message || "").toLowerCase();
+  return (
+    [429, 500, 503, 504].includes(status) ||
+    /\b(429|500|503|504)\b|high demand|overload|unavailable|deadline/.test(message)
+  );
+};
+
+const getModelNames = () => {
+  const configured = [
+    process.env.GEMINI_MODEL || "gemini-2.5-flash",
+    process.env.GEMINI_FALLBACK_MODEL || "gemini-2.5-flash-lite",
+  ];
+  return [...new Set(configured.map((name) => name.trim()).filter(Boolean))];
+};
+
+const generateWithFallback = async (content) => {
+  let lastError;
+
+  for (const modelName of getModelNames()) {
+    const model = getModel(modelName);
+
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        return await model.generateContent(content);
+      } catch (error) {
+        lastError = error;
+        if (!isTransientGeminiError(error)) throw error;
+
+        console.warn(
+          `Gemini ${modelName} attempt ${attempt + 1} unavailable: ${error.message}`,
+        );
+        if (attempt === 0) await sleep(1200);
+      }
+    }
+  }
+
+  const unavailableError = new Error(
+    "AI generation is temporarily busy. Please wait a minute and try again.",
+  );
+  unavailableError.status = 503;
+  unavailableError.cause = lastError;
+  throw unavailableError;
+};
+
+const publicAiError = (error, fallback) => {
+  const status = Number(error?.status || error?.response?.status);
+  const message = String(error?.message || "");
+
+  if (status === 429 || /\b429\b|quota|rate limit/i.test(message)) {
+    return {
+      status: 429,
+      message: "The AI request limit has been reached. Please try again later.",
+    };
+  }
+  if (status === 403 || /api key|permission/i.test(message)) {
+    return {
+      status: 502,
+      message: "AI service authentication failed. Ask an administrator to check the API key.",
+    };
+  }
+  if (isTransientGeminiError(error) || status === 503) {
+    return {
+      status: 503,
+      message: "AI generation is temporarily busy. Please wait a minute and try again.",
+    };
+  }
+  return { status: 502, message: fallback };
+};
+
+const parseJson = (text) => {
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    const match = text.match(/[\[{][\s\S]*[\]}]/);
+    if (!match) throw new Error("AI returned an invalid response.");
+    return JSON.parse(match[0]);
+  }
+};
+
+const clampScore = (value, maxMarks) => {
+  const score = Number(value);
+  if (!Number.isFinite(score)) return 0;
+  return Math.round(Math.min(Math.max(score, 0), maxMarks) * 10) / 10;
+};
 
 exports.evaluateSubmission = async (req, res) => {
+  if (!mongoose.isValidObjectId(req.body.submissionId)) {
+    return res.status(400).json({ message: "Invalid submission id." });
+  }
+
+  const submission = await Submission.findById(req.body.submissionId)
+    .populate("testPaper")
+    .populate("student", "name email");
+  if (!submission || String(submission.testPaper?.createdBy) !== req.user.id) {
+    return res.status(404).json({ message: "Submission not found or not owned by you." });
+  }
+
   try {
-    const { submissionId } = req.body;
-
-    const submission =
-      await Submission.findById(submissionId).populate("testPaper");
-    if (!submission) {
-      return res.status(404).json({ message: "Submission not found" });
-    }
-
-    // ✅ Try Gemini 3 Preview, setup structural object initialization
-    let model;
-    try {
-      model = genAI.getGenerativeModel({ model: "gemini-3-flash-preview" });
-    } catch (e) {
-      console.log("⚠️ Switching to fallback model gemini-2.5-flash");
-      model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
-    }
-
+    const questionMap = new Map(
+      submission.testPaper.questions.map((question) => [String(question._id), question]),
+    );
     const evaluatedAnswers = [];
     let totalScore = 0;
 
-    for (let i = 0; i < submission.answers.length; i++) {
-      const studentAns = submission.answers[i].answerText;
-      const questionData = submission.testPaper.questions[i];
+    for (const answer of submission.answers) {
+      const question = questionMap.get(String(answer.questionId));
+      if (!question) continue;
 
-      const prompt = `
-        You are an expert academic professor in the field of ${submission.testPaper.domain}.
-        Task: Grade the student's answer based on professional accuracy.
-
-        Question: ${questionData.questionText}
-        Student Answer: ${studentAns}
-        Max Marks: ${questionData.maxMarks}
-
-        Return ONLY a JSON object with this exact structure:
-        {
-          "score": number,
-          "strongPoint": "text",
-          "weakPoint": "text",
-          "suggestion": "text"
-        }
-      `;
-
-      try {
-        let result;
-        try {
-          result = await model.generateContent(prompt);
-        } catch (apiErr) {
-          if (
-            apiErr.message.includes("503") ||
-            apiErr.message.includes("demand")
-          ) {
-            console.log(
-              `🔄 503 Hit on Q${i + 1}. Retrying with stable gemini-2.5-flash...`,
-            );
-            const fallbackModel = genAI.getGenerativeModel({
-              model: "gemini-2.5-flash",
-            });
-            result = await fallbackModel.generateContent(prompt);
-          } else {
-            throw apiErr;
-          }
-        }
-
-        const response = await result.response;
-        let text = response.text();
-
-        const jsonMatch = text.match(/\{[\s\S]*\}/);
-        let feedback = {
-          score: 0,
-          strongPoint: "Manual Review Required",
-          weakPoint: "AI formatting error",
-          suggestion: "Please check terminal logs",
+      let feedback;
+      if (question.type === "mcq") {
+        const correct = answer.answerText === question.idealAnswer;
+        feedback = {
+          score: correct ? question.maxMarks : 0,
+          strongPoint: correct ? "Selected the correct option." : "Completed the question.",
+          weakPoint: correct ? "No major issue identified." : "The selected option is incorrect.",
+          suggestion: correct
+            ? "Keep applying the same reasoning."
+            : `Review this concept. The correct answer is: ${question.idealAnswer}`,
         };
-
-        if (jsonMatch) {
-          try {
-            feedback = JSON.parse(jsonMatch[0]);
-          } catch (parseError) {
-            console.error("❌ Inner JSON Parse Error:", parseError.message);
-          }
-        }
-
-        const finalScore = Number(feedback.score) || 0;
-
-        evaluatedAnswers.push({
-          questionId: questionData._id,
-          answerText: studentAns,
-          strongPoint: feedback.strongPoint || "Correct points noted.",
-          weakPoint: feedback.weakPoint || "Conceptual gaps identified.",
-          suggestion: feedback.suggestion || "Review the core concepts.",
-          marksObtained:
-            finalScore > questionData.maxMarks
-              ? questionData.maxMarks
-              : finalScore,
-        });
-
-        totalScore += finalScore;
-      } catch (err) {
-        console.error(`❌ Gemini Question ${i + 1} Error:`, err.message);
-
-        evaluatedAnswers.push({
-          questionId: questionData._id,
-          answerText: studentAns,
-          strongPoint: "Review Required",
-          weakPoint: "AI temporarily overloaded. Please re-run.",
-          suggestion: "Teacher must verify execution details.",
-          marksObtained: 0,
-        });
+      } else {
+        const prompt = [
+          `You are grading a ${submission.testPaper.domain} assessment.`,
+          "Evaluate meaning and reasoning fairly, even when syntax or wording is imperfect.",
+          `Question: ${question.questionText}`,
+          `Reference answer or rubric: ${question.idealAnswer || "Use expert judgment."}`,
+          `Student answer: ${answer.answerText}`,
+          `Maximum marks: ${question.maxMarks}`,
+          "Return JSON only with keys: score, strongPoint, weakPoint, suggestion.",
+          "Keep each feedback field concise, specific, and constructive.",
+        ].join("\n");
+        const result = await generateWithFallback(prompt);
+        feedback = parseJson(result.response.text());
       }
+
+      const marksObtained = clampScore(feedback.score, question.maxMarks);
+      totalScore += marksObtained;
+      evaluatedAnswers.push({
+        questionId: question._id,
+        answerText: answer.answerText,
+        marksObtained,
+        strongPoint: String(feedback.strongPoint || "A valid attempt was made."),
+        weakPoint: String(feedback.weakPoint || "More detail would improve the answer."),
+        suggestion: String(feedback.suggestion || "Review the core concept and try again."),
+      });
     }
 
-    // Update the submission document arrays and total numbers
     submission.answers = evaluatedAnswers;
-    submission.totalScore = totalScore;
-
-    // ✅ FIX: Removed status property allocation completely to dodge strict Mongoose validation enums.
-
+    submission.totalScore = Math.round(totalScore * 10) / 10;
+    submission.status = "Graded";
     await submission.save();
 
-    res.json({
-      message: "✅ AI Evaluation complete.",
-      totalScore,
+    return res.json({
+      message: "AI evaluation completed.",
+      totalScore: submission.totalScore,
       submission,
     });
   } catch (error) {
-    console.error("❌ CRITICAL EVALUATION FAILURE:", error.message);
-    res.status(500).json({
-      message: "Global evaluation failure",
-      error: error.message,
+    console.error("AI evaluation failed:", error.message);
+    const publicError = publicAiError(error, "AI evaluation failed.");
+    return res.status(publicError.status).json({ message: publicError.message });
+  }
+};
+
+exports.generateAssessment = async (req, res) => {
+  const { fileData, mimeType = "application/pdf", fileName = "syllabus.pdf" } = req.body;
+  const questionCount = Math.min(Math.max(Number(req.body.questionCount) || 8, 3), 20);
+
+  if (!fileData || !/^[A-Za-z0-9+/=]+$/.test(fileData)) {
+    return res.status(400).json({ message: "Upload a valid PDF document." });
+  }
+  if (mimeType !== "application/pdf") {
+    return res.status(400).json({ message: "Only PDF syllabus files are supported." });
+  }
+
+  try {
+    const prompt = [
+      `Create an assessment blueprint with exactly ${questionCount} questions grounded only in the uploaded syllabus.`,
+      "Use a balanced mix of code, subjective, and mcq questions when the source supports them.",
+      "For every question return: questionText, type, maxMarks, idealAnswer, options.",
+      "Allowed type values: code, subjective, mcq, speech.",
+      "MCQ questions must have exactly four options and idealAnswer must exactly match one option.",
+      "Other question types must use an empty options array.",
+      'Return JSON only: {"title":"...","domain":"Coding|Mathematics|Speech|Writing|Aptitude|MCQs","questions":[...]}',
+    ].join("\n");
+
+    const result = await generateWithFallback([
+      prompt,
+      { inlineData: { data: fileData, mimeType } },
+    ]);
+    const blueprint = parseJson(result.response.text());
+
+    if (!Array.isArray(blueprint.questions) || blueprint.questions.length === 0) {
+      throw new Error("The document did not produce a usable question set.");
+    }
+
+    return res.json({
+      title: String(blueprint.title || fileName.replace(/\.pdf$/i, "")),
+      domain: String(blueprint.domain || "Writing"),
+      questions: blueprint.questions.slice(0, questionCount),
     });
+  } catch (error) {
+    console.error("Assessment generation failed:", error.message);
+    const publicError = publicAiError(error, "Assessment generation failed.");
+    return res.status(publicError.status).json({ message: publicError.message });
   }
 };

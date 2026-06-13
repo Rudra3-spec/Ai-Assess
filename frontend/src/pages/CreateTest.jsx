@@ -1,620 +1,209 @@
-// // import { useState } from "react";
-// // import axios from "axios";
-// // import toast from "react-hot-toast";
-// // import { Plus, Trash2, Save, BookOpen } from "lucide-react";
-
-// // const CreateTest = () => {
-// //   const [title, setTitle] = useState("");
-// //   const [domain, setDomain] = useState("Coding");
-// //   const [questions, setQuestions] = useState([
-// //     { questionText: "", maxMarks: 10 },
-// //   ]);
-
-// //   const addQuestion = () => {
-// //     setQuestions([...questions, { questionText: "", maxMarks: 10 }]);
-// //   };
-
-// //   const removeQuestion = (index) => {
-// //     const updated = questions.filter((_, i) => i !== index);
-// //     setQuestions(updated);
-// //   };
-
-// //   const handleTestSubmit = async (e) => {
-// //     e.preventDefault();
-// //     const userInfo = JSON.parse(localStorage.getItem("userInfo"));
-// //     try {
-// //       const config = { headers: { Authorization: `Bearer ${userInfo.token}` } };
-// //       await axios.post(
-// //         "http://localhost:5000/api/tests",
-// //         { title, domain, questions },
-// //         config,
-// //       );
-// //       toast.success("Assessment Published!");
-// //       setTitle("");
-// //       setQuestions([{ questionText: "", maxMarks: 10 }]);
-// //     } catch (err) {
-// //       toast.error("Failed to publish");
-// //     }
-// //   };
-
-// //   return (
-// //     <div className="max-w-5xl mx-auto p-6">
-// //       <div className="flex justify-between items-center mb-8 border-b pb-4">
-// //         <h1 className="text-3xl font-black text-gray-900 italic">
-// //           Create Assessment
-// //         </h1>
-// //         <BookOpen className="text-indigo-600" size={40} />
-// //       </div>
-
-// //       <form onSubmit={handleTestSubmit} className="space-y-8">
-// //         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white p-6 rounded-2xl shadow-sm border">
-// //           <input
-// //             type="text"
-// //             placeholder="Test Title"
-// //             value={title}
-// //             className="w-full p-3 border-2 rounded-xl focus:border-indigo-500 outline-none"
-// //             onChange={(e) => setTitle(e.target.value)}
-// //             required
-// //           />
-// //           <select
-// //             className="w-full p-3 border-2 rounded-xl outline-none"
-// //             value={domain}
-// //             onChange={(e) => setDomain(e.target.value)}
-// //           >
-// //             <option value="Coding">💻 Coding</option>
-// //             <option value="Math">🔢 Mathematics</option>
-// //             <option value="Speech">🎙️ Speech</option>
-// //             <option value="Writing">📝 Writing</option>
-// //           </select>
-// //         </div>
-
-// //         <div className="space-y-6">
-// //           {questions.map((q, index) => (
-// //             <div
-// //               key={index}
-// //               className="p-6 border-2 rounded-2xl bg-white relative"
-// //             >
-// //               <button
-// //                 type="button"
-// //                 onClick={() => removeQuestion(index)}
-// //                 className="absolute top-4 right-4 text-red-400"
-// //               >
-// //                 <Trash2 size={20} />
-// //               </button>
-// //               <textarea
-// //                 placeholder="Type question here..."
-// //                 className="w-full p-4 border rounded-xl bg-gray-50 mb-4 outline-none"
-// //                 onChange={(e) => {
-// //                   const newQ = [...questions];
-// //                   newQ[index].questionText = e.target.value;
-// //                   setQuestions(newQ);
-// //                 }}
-// //               />
-// //               <div className="flex items-center gap-2">
-// //                 <label className="text-xs font-bold text-gray-500">
-// //                   MAX MARKS:
-// //                 </label>
-// //                 <input
-// //                   type="number"
-// //                   className="w-20 p-2 border rounded-lg"
-// //                   value={q.maxMarks}
-// //                   onChange={(e) => {
-// //                     const newQ = [...questions];
-// //                     newQ[index].maxMarks = e.target.value;
-// //                     setQuestions(newQ);
-// //                   }}
-// //                 />
-// //               </div>
-// //             </div>
-// //           ))}
-// //         </div>
-
-// //         <div className="flex gap-4">
-// //           <button
-// //             type="button"
-// //             onClick={addQuestion}
-// //             className="flex-1 p-4 border-2 border-dashed rounded-2xl text-gray-400 font-bold hover:text-indigo-600 transition tracking-tighter"
-// //           >
-// //             + ADD QUESTION
-// //           </button>
-// //           <button
-// //             type="submit"
-// //             className="flex-1 bg-indigo-600 text-white p-4 rounded-2xl font-bold hover:bg-indigo-700 shadow-lg"
-// //           >
-// //             PUBLISH ASSESSMENT
-// //           </button>
-// //         </div>
-// //       </form>
-// //     </div>
-// //   );
-// // };
-
-// // export default CreateTest;
-
-// import { useState } from "react";
-// import axios from "axios";
-// import toast from "react-hot-toast";
-// import { Plus, Trash2, BookOpen, ListPlus } from "lucide-react";
-
-// const CreateTest = () => {
-//   const [title, setTitle] = useState("");
-//   const [domain, setDomain] = useState("Coding");
-//   const [questions, setQuestions] = useState([
-//     { questionText: "", maxMarks: 10, options: ["", "", "", ""] },
-//   ]);
-
-//   // Handle master domain changes and preset options array structure if MCQ is picked
-//   const handleDomainChange = (newDomain) => {
-//     setDomain(newDomain);
-//     const updatedQuestions = questions.map((q) => ({
-//       ...q,
-//       options: newDomain === "MCQs" ? ["", "", "", ""] : [],
-//     }));
-//     setQuestions(updatedQuestions);
-//   };
-
-//   const addQuestion = () => {
-//     setQuestions([
-//       ...questions,
-//       {
-//         questionText: "",
-//         maxMarks: domain === "MCQs" ? 1 : 10,
-//         options: domain === "MCQs" ? ["", "", "", ""] : [],
-//       },
-//     ]);
-//   };
-
-//   const removeQuestion = (index) => {
-//     const updated = questions.filter((_, i) => i !== index);
-//     setQuestions(updated);
-//   };
-
-//   const updateOptionText = (qIndex, optIndex, val) => {
-//     const updatedQ = [...questions];
-//     updatedQ[qIndex].options[optIndex] = val;
-//     setQuestions(updatedQ);
-//   };
-
-//   const addOptionField = (qIndex) => {
-//     const updatedQ = [...questions];
-//     updatedQ[qIndex].options.push("");
-//     setQuestions(updatedQ);
-//   };
-
-//   const removeOptionField = (qIndex, optIndex) => {
-//     const updatedQ = [...questions];
-//     updatedQ[qIndex].options.splice(optIndex, 1);
-//     setQuestions(updatedQ);
-//   };
-
-//   const handleTestSubmit = async (e) => {
-//     e.preventDefault();
-//     const userInfo = JSON.parse(localStorage.getItem("userInfo"));
-//     try {
-//       const config = { headers: { Authorization: `Bearer ${userInfo.token}` } };
-
-//       // Clean up empty choices before sending off metadata payloads
-//       const finalPayload = questions.map((q) => ({
-//         ...q,
-//         options:
-//           domain === "MCQs" ? q.options.filter((o) => o.trim() !== "") : [],
-//       }));
-
-//       await axios.post(
-//         "http://localhost:5000/api/tests",
-//         { title, domain, questions: finalPayload },
-//         config,
-//       );
-//       toast.success("Assessment Published!");
-//       setTitle("");
-//       setDomain("Coding");
-//       setQuestions([{ questionText: "", maxMarks: 10, options: [] }]);
-//     } catch (err) {
-//       toast.error("Failed to publish assessment templates");
-//     }
-//   };
-
-//   return (
-//     <div className="max-w-5xl mx-auto p-6">
-//       <div className="flex justify-between items-center mb-8 border-b pb-4">
-//         <h1 className="text-3xl font-black text-gray-900 italic">
-//           Create Assessment
-//         </h1>
-//         <BookOpen className="text-indigo-600" size={40} />
-//       </div>
-
-//       <form onSubmit={handleTestSubmit} className="space-y-8">
-//         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white p-6 rounded-2xl shadow-sm border">
-//           <input
-//             type="text"
-//             placeholder="Test Title"
-//             value={title}
-//             className="w-full p-3 border-2 rounded-xl focus:border-indigo-500 outline-none font-bold text-gray-700"
-//             onChange={(e) => setTitle(e.target.value)}
-//             required
-//           />
-//           <select
-//             className="w-full p-3 border-2 rounded-xl outline-none focus:border-indigo-500 font-bold text-gray-700 bg-white"
-//             value={domain}
-//             onChange={(e) => handleDomainChange(e.target.value)}
-//           >
-//             <option value="Coding">💻 Coding</option>
-//             <option value="Mathematics">🔢 Mathematics</option>
-//             <option value="Speech">🎙️ Speech</option>
-//             <option value="Writing">📝 Writing</option>
-//             <option value="Aptitude">🧠 Aptitude</option>
-//             <option value="MCQs">🎯 MCQs</option>
-//           </select>
-//         </div>
-
-//         <div className="space-y-6">
-//           {questions.map((q, index) => (
-//             <div
-//               key={index}
-//               className="p-6 border-2 rounded-2xl bg-white relative shadow-sm"
-//             >
-//               <button
-//                 type="button"
-//                 onClick={() => removeQuestion(index)}
-//                 className="absolute top-5 right-5 text-gray-400 hover:text-red-500 transition-colors"
-//                 title="Remove Question"
-//               >
-//                 <Trash2 size={20} />
-//               </button>
-
-//               {/* Dynamic input text height adjustments depending on global domain state updates */}
-//               {domain === "MCQs" ? (
-//                 <input
-//                   type="text"
-//                   placeholder={`Type Multiple Choice Question ${index + 1} here...`}
-//                   value={q.questionText}
-//                   required
-//                   className="w-full p-4 border-2 rounded-xl mb-4 outline-none focus:border-indigo-500 font-bold text-gray-700 bg-gray-50/50"
-//                   onChange={(e) => {
-//                     const newQ = [...questions];
-//                     newQ[index].questionText = e.target.value;
-//                     setQuestions(newQ);
-//                   }}
-//                 />
-//               ) : (
-//                 <textarea
-//                   placeholder="Type descriptive evaluation problem question structural statement here..."
-//                   value={q.questionText}
-//                   required
-//                   className="w-full p-4 border rounded-xl bg-gray-50 mb-4 outline-none focus:border-indigo-500 font-medium text-gray-700 min-h-[100px]"
-//                   onChange={(e) => {
-//                     const newQ = [...questions];
-//                     newQ[index].questionText = e.target.value;
-//                     setQuestions(newQ);
-//                   }}
-//                 />
-//               )}
-
-//               {/* ✅ THE DYNAMIC OPTION BUILDER RENDER BLOCKS */}
-//               {domain === "MCQs" && (
-//                 <div className="mb-6 space-y-3 pl-4 border-l-4 border-indigo-100">
-//                   <p className="text-xs font-black text-indigo-500 uppercase tracking-widest mb-2">
-//                     Configure Answer Choices
-//                   </p>
-//                   {q.options?.map((opt, optIdx) => (
-//                     <div key={optIdx} className="flex items-center gap-3">
-//                       <span className="text-sm font-black text-gray-400 w-6">
-//                         ({String.fromCharCode(65 + optIdx)})
-//                       </span>
-//                       <input
-//                         type="text"
-//                         placeholder={`Choice option matching schema pattern...`}
-//                         value={opt}
-//                         required
-//                         className="flex-1 p-2.5 border rounded-xl outline-none focus:border-indigo-400 font-medium text-sm text-gray-700"
-//                         onChange={(e) =>
-//                           updateOptionText(index, optIdx, e.target.value)
-//                         }
-//                       />
-//                       {q.options.length > 2 && (
-//                         <button
-//                           type="button"
-//                           onClick={() => removeOptionField(index, optIdx)}
-//                           className="text-gray-300 hover:text-red-400 p-1"
-//                         >
-//                           <Trash2 size={16} />
-//                         </button>
-//                       )}
-//                     </div>
-//                   ))}
-//                   <button
-//                     type="button"
-//                     onClick={() => addOptionField(index)}
-//                     className="mt-2 text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1.5 transition-colors pl-6"
-//                   >
-//                     <ListPlus size={14} /> + Add Extra Alternative Choice Field
-//                   </button>
-//                 </div>
-//               )}
-
-//               <div className="flex items-center gap-3">
-//                 <label className="text-xs font-black text-gray-400 uppercase tracking-wider">
-//                   MAX MARKS:
-//                 </label>
-//                 <input
-//                   type="number"
-//                   min="1"
-//                   required
-//                   className="w-24 p-2 border-2 rounded-xl outline-none focus:border-indigo-500 font-bold text-gray-700"
-//                   value={q.maxMarks}
-//                   onChange={(e) => {
-//                     const newQ = [...questions];
-//                     newQ[index].maxMarks = Number(e.target.value) || 0;
-//                     setQuestions(newQ);
-//                   }}
-//                 />
-//               </div>
-//             </div>
-//           ))}
-//         </div>
-
-//         <div className="flex flex-col sm:flex-row gap-4">
-//           <button
-//             type="button"
-//             onClick={addQuestion}
-//             className="flex-1 p-5 border-2 border-dashed border-gray-200 rounded-2xl text-gray-400 font-black hover:text-indigo-600 hover:border-indigo-500 transition tracking-wider text-sm flex items-center justify-center gap-2"
-//           >
-//             <Plus size={18} /> ADD QUESTION
-//           </button>
-//           <button
-//             type="submit"
-//             className="flex-1 bg-indigo-600 text-white p-5 rounded-2xl font-black text-sm hover:bg-indigo-700 shadow-xl shadow-indigo-100 transition-colors tracking-wider"
-//           >
-//             PUBLISH ASSESSMENT
-//           </button>
-//         </div>
-//       </form>
-//     </div>
-//   );
-// };
-
-// export default CreateTest;
-
-import { useState } from "react";
-import axios from "axios";
+import { useRef, useState } from "react";
 import toast from "react-hot-toast";
-import { Plus, Trash2, BookOpen, ListPlus } from "lucide-react";
+import { BookOpen, FileUp, ListPlus, Plus, Sparkles, Trash2 } from "lucide-react";
+import api, { errorMessage } from "../lib/api";
+
+const DOMAINS = ["Coding", "Mathematics", "Speech", "Writing", "Aptitude", "MCQs"];
+const QUESTION_TYPES = [
+  ["subjective", "Essay / descriptive"],
+  ["code", "Coding"],
+  ["mcq", "Multiple choice"],
+  ["speech", "Speech"],
+];
+const emptyQuestion = (domain) => ({
+  questionText: "",
+  maxMarks: domain === "MCQs" ? 1 : 10,
+  idealAnswer: "",
+  type: domain === "MCQs" ? "mcq" : domain === "Coding" ? "code" : domain === "Speech" ? "speech" : "subjective",
+  options: domain === "MCQs" ? ["", "", "", ""] : [],
+});
+
+const fileToBase64 = (file) =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(",")[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 
 const CreateTest = () => {
+  const fileInput = useRef(null);
   const [title, setTitle] = useState("");
   const [domain, setDomain] = useState("Coding");
-  const [questions, setQuestions] = useState([
-    { questionText: "", maxMarks: 10, options: ["", "", "", ""] },
-  ]);
+  const [questions, setQuestions] = useState([emptyQuestion("Coding")]);
+  const [generating, setGenerating] = useState(false);
+  const [publishing, setPublishing] = useState(false);
+  const [fileName, setFileName] = useState("");
 
-  // Handle master domain changes and preset options array structure if MCQ is picked
-  const handleDomainChange = (newDomain) => {
-    setDomain(newDomain);
-    const updatedQuestions = questions.map((q) => ({
-      ...q,
-      maxMarks: newDomain === "MCQs" ? 1 : 10,
-      options: newDomain === "MCQs" ? ["", "", "", ""] : [],
-    }));
-    setQuestions(updatedQuestions);
+  const updateQuestion = (index, patch) => {
+    setQuestions((current) =>
+      current.map((question, questionIndex) =>
+        questionIndex === index ? { ...question, ...patch } : question,
+      ),
+    );
   };
 
-  const addQuestion = () => {
-    setQuestions([
-      ...questions,
-      {
-        questionText: "",
-        maxMarks: domain === "MCQs" ? 1 : 10,
-        options: domain === "MCQs" ? ["", "", "", ""] : [],
-      },
-    ]);
-  };
-
-  const removeQuestion = (index) => {
-    const updated = questions.filter((_, i) => i !== index);
-    setQuestions(updated);
-  };
-
-  const updateOptionText = (qIndex, optIndex, val) => {
-    const updatedQ = [...questions];
-    updatedQ[qIndex].options[optIndex] = val;
-    setQuestions(updatedQ);
-  };
-
-  const addOptionField = (qIndex) => {
-    const updatedQ = [...questions];
-    updatedQ[qIndex].options.push("");
-    setQuestions(updatedQ);
-  };
-
-  const removeOptionField = (qIndex, optIndex) => {
-    const updatedQ = [...questions];
-    updatedQ[qIndex].options.splice(optIndex, 1);
-    setQuestions(updatedQ);
-  };
-
-  const handleTestSubmit = async (e) => {
-    e.preventDefault();
-    const userInfo = JSON.parse(localStorage.getItem("userInfo"));
-    try {
-      const config = { headers: { Authorization: `Bearer ${userInfo.token}` } };
-
-      // ✅ FIXED PAYLOAD: Explicitly map the question schema properties (type, options)
-      const finalPayload = questions.map((q) => ({
-        questionText: q.questionText,
-        maxMarks: q.maxMarks,
-        type: domain === "MCQs" ? "mcq" : "subjective",
-        options:
-          domain === "MCQs" ? q.options.filter((o) => o.trim() !== "") : [],
-      }));
-
-      // ✅ FIXED VARIABLE: Payload variable name fixed to match schema ingestion structural requirements
-      await axios.post(
-        "http://localhost:5000/api/tests",
-        { title, domain, questions: finalPayload },
-        config,
+  const changeDomain = (nextDomain) => {
+    setDomain(nextDomain);
+    if (nextDomain === "MCQs") {
+      setQuestions((current) =>
+        current.map((question) => ({ ...question, ...emptyQuestion(nextDomain), questionText: question.questionText })),
       );
+    }
+  };
 
-      toast.success("Assessment Published!");
+  const generateFromPdf = async (file) => {
+    if (!file || file.type !== "application/pdf") {
+      toast.error("Choose a PDF syllabus or slide deck.");
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast.error("PDF size must be 10 MB or less.");
+      return;
+    }
+
+    setGenerating(true);
+    setFileName(file.name);
+    try {
+      const { data } = await api.post(
+        "/ai/generate-assessment",
+        {
+          fileData: await fileToBase64(file),
+          fileName: file.name,
+          mimeType: file.type,
+          questionCount: 8,
+        },
+        { timeout: 90000 },
+      );
+      const generatedDomain = DOMAINS.includes(data.domain) ? data.domain : "Writing";
+      setTitle(data.title);
+      setDomain(generatedDomain);
+      setQuestions(
+        data.questions.map((question) => ({
+          questionText: String(question.questionText || ""),
+          maxMarks: Math.max(1, Number(question.maxMarks) || 5),
+          idealAnswer: String(question.idealAnswer || ""),
+          type: ["code", "subjective", "mcq", "speech"].includes(question.type)
+            ? question.type
+            : "subjective",
+          options: Array.isArray(question.options) ? question.options : [],
+        })),
+      );
+      toast.success("Blueprint generated. Review it before publishing.");
+    } catch (error) {
+      toast.error(errorMessage(error, "Could not generate an assessment."));
+    } finally {
+      setGenerating(false);
+    }
+  };
+
+  const publish = async (event) => {
+    event.preventDefault();
+    if (!questions.length) return toast.error("Add at least one question.");
+    setPublishing(true);
+    try {
+      await api.post("/tests", { title, domain, questions });
+      toast.success("Assessment published.");
       setTitle("");
       setDomain("Coding");
-      setQuestions([{ questionText: "", maxMarks: 10, options: [] }]);
-    } catch (err) {
-      console.error(err);
-      toast.error("Failed to publish assessment templates");
+      setQuestions([emptyQuestion("Coding")]);
+      setFileName("");
+    } catch (error) {
+      toast.error(errorMessage(error, "Failed to publish assessment."));
+    } finally {
+      setPublishing(false);
     }
   };
 
   return (
-    <div className="max-w-5xl mx-auto p-6">
-      <div className="flex justify-between items-center mb-8 border-b pb-4">
-        <h1 className="text-3xl font-black text-gray-900 italic">
-          Create Assessment
-        </h1>
-        <BookOpen className="text-indigo-600" size={40} />
+    <div className="mx-auto max-w-5xl p-2 sm:p-6">
+      <div className="flex items-center justify-between border-b border-slate-200 pb-6">
+        <div>
+          <h1 className="text-3xl font-black text-slate-900">Create assessment</h1>
+          <p className="mt-1 text-slate-500">Build manually or generate an editable blueprint from a PDF.</p>
+        </div>
+        <BookOpen className="text-indigo-600" size={38} />
       </div>
 
-      <form onSubmit={handleTestSubmit} className="space-y-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 bg-white p-6 rounded-2xl shadow-sm border">
-          <input
-            type="text"
-            placeholder="Test Title"
-            value={title}
-            className="w-full p-3 border-2 rounded-xl focus:border-indigo-500 outline-none font-bold text-gray-700"
-            onChange={(e) => setTitle(e.target.value)}
-            required
-          />
-          <select
-            className="w-full p-3 border-2 rounded-xl outline-none focus:border-indigo-500 font-bold text-gray-700 bg-white"
-            value={domain}
-            onChange={(e) => handleDomainChange(e.target.value)}
-          >
-            <option value="Coding">💻 Coding</option>
-            <option value="Mathematics">🔢 Mathematics</option>
-            <option value="Speech">🎙️ Speech</option>
-            <option value="Writing">📝 Writing</option>
-            <option value="Aptitude">🧠 Aptitude</option>
-            <option value="MCQs">🎯 MCQs</option>
-          </select>
+      <section className="mt-8 rounded-3xl border-2 border-dashed border-indigo-200 bg-indigo-50/50 p-7">
+        <div className="flex flex-col items-start justify-between gap-5 sm:flex-row sm:items-center">
+          <div>
+            <p className="flex items-center gap-2 font-black text-indigo-900"><Sparkles size={19} /> Generate from syllabus</p>
+            <p className="mt-1 text-sm text-indigo-700">Upload a PDF chapter or slide deck. Gemini will draft a grounded question mix.</p>
+            {fileName && <p className="mt-2 text-xs font-bold text-indigo-500">{fileName}</p>}
+          </div>
+          <input ref={fileInput} type="file" accept="application/pdf" className="hidden" onChange={(event) => generateFromPdf(event.target.files?.[0])} />
+          <button type="button" disabled={generating} onClick={() => fileInput.current?.click()} className="flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 font-bold text-white hover:bg-indigo-700 disabled:opacity-60">
+            <FileUp size={18} /> {generating ? "Generating..." : "Upload PDF"}
+          </button>
+        </div>
+      </section>
+
+      <form onSubmit={publish} className="mt-8 space-y-7">
+        <div className="grid gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:grid-cols-2">
+          <label className="text-sm font-bold text-slate-600">Assessment title
+            <input value={title} onChange={(event) => setTitle(event.target.value)} className="mt-2 w-full rounded-xl border-2 border-slate-200 p-3 outline-none focus:border-indigo-500" required maxLength={160} />
+          </label>
+          <label className="text-sm font-bold text-slate-600">Domain
+            <select value={domain} onChange={(event) => changeDomain(event.target.value)} className="mt-2 w-full rounded-xl border-2 border-slate-200 bg-white p-3 outline-none focus:border-indigo-500">
+              {DOMAINS.map((item) => <option key={item}>{item}</option>)}
+            </select>
+          </label>
         </div>
 
-        <div className="space-y-6">
-          {questions.map((q, index) => (
-            <div
-              key={index}
-              className="p-6 border-2 rounded-2xl bg-white relative shadow-sm"
-            >
-              <button
-                type="button"
-                onClick={() => removeQuestion(index)}
-                className="absolute top-5 right-5 text-gray-400 hover:text-red-500 transition-colors"
-                title="Remove Question"
+        {questions.map((question, index) => (
+          <article key={index} className="relative rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+            <button type="button" aria-label={`Remove question ${index + 1}`} disabled={questions.length === 1} onClick={() => setQuestions((current) => current.filter((_, itemIndex) => itemIndex !== index))} className="absolute right-5 top-5 text-slate-300 hover:text-rose-500 disabled:hidden"><Trash2 size={19} /></button>
+            <p className="mb-4 text-xs font-black uppercase tracking-widest text-indigo-600">Question {index + 1}</p>
+            <textarea value={question.questionText} onChange={(event) => updateQuestion(index, { questionText: event.target.value })} placeholder="Write the question..." rows={3} className="w-full rounded-xl border-2 border-slate-200 p-4 outline-none focus:border-indigo-500" required />
+            <label className="mt-4 block text-sm font-bold text-slate-600">Response type
+              <select
+                value={question.type}
+                onChange={(event) => {
+                  const type = event.target.value;
+                  updateQuestion(index, {
+                    type,
+                    options: type === "mcq" && question.options.length < 2 ? ["", "", "", ""] : question.options,
+                  });
+                }}
+                className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3"
               >
-                <Trash2 size={20} />
-              </button>
+                {QUESTION_TYPES.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+              </select>
+            </label>
 
-              {domain === "MCQs" ? (
-                <input
-                  type="text"
-                  placeholder={`Type Multiple Choice Question ${index + 1} here...`}
-                  value={q.questionText}
-                  required
-                  className="w-full p-4 border-2 rounded-xl mb-4 outline-none focus:border-indigo-500 font-bold text-gray-700 bg-gray-50/50"
-                  onChange={(e) => {
-                    const newQ = [...questions];
-                    newQ[index].questionText = e.target.value;
-                    setQuestions(newQ);
-                  }}
-                />
-              ) : (
-                <textarea
-                  placeholder="Type descriptive evaluation problem question structural statement here..."
-                  value={q.questionText}
-                  required
-                  className="w-full p-4 border rounded-xl bg-gray-50 mb-4 outline-none focus:border-indigo-500 font-medium text-gray-700 min-h-[100px]"
-                  onChange={(e) => {
-                    const newQ = [...questions];
-                    newQ[index].questionText = e.target.value;
-                    setQuestions(newQ);
-                  }}
-                />
-              )}
-
-              {domain === "MCQs" && (
-                <div className="mb-6 space-y-3 pl-4 border-l-4 border-indigo-100">
-                  <p className="text-xs font-black text-indigo-500 uppercase tracking-widest mb-2">
-                    Configure Answer Choices
-                  </p>
-                  {q.options?.map((opt, optIdx) => (
-                    <div key={optIdx} className="flex items-center gap-3">
-                      <span className="text-sm font-black text-gray-400 w-6">
-                        ({String.fromCharCode(65 + optIdx)})
-                      </span>
-                      <input
-                        type="text"
-                        placeholder={`Choice option matching schema pattern...`}
-                        value={opt}
-                        required
-                        className="flex-1 p-2.5 border rounded-xl outline-none focus:border-indigo-400 font-medium text-sm text-gray-700"
-                        onChange={(e) =>
-                          updateOptionText(index, optIdx, e.target.value)
-                        }
-                      />
-                      {q.options.length > 2 && (
-                        <button
-                          type="button"
-                          onClick={() => removeOptionField(index, optIdx)}
-                          className="text-gray-300 hover:text-red-400 p-1"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => addOptionField(index)}
-                    className="mt-2 text-xs font-bold text-indigo-600 hover:text-indigo-800 flex items-center gap-1.5 transition-colors pl-6"
-                  >
-                    <ListPlus size={14} /> + Add Extra Alternative Choice Field
-                  </button>
-                </div>
-              )}
-
-              <div className="flex items-center gap-3">
-                <label className="text-xs font-black text-gray-400 uppercase tracking-wider">
-                  MAX MARKS:
+            {question.type === "mcq" && (
+              <div className="mt-4 space-y-3">
+                {question.options.map((option, optionIndex) => (
+                  <div key={optionIndex} className="flex gap-2">
+                    <input value={option} onChange={(event) => updateQuestion(index, { options: question.options.map((item, itemIndex) => itemIndex === optionIndex ? event.target.value : item) })} placeholder={`Option ${String.fromCharCode(65 + optionIndex)}`} className="flex-1 rounded-xl border border-slate-200 p-3" required />
+                    {question.options.length > 2 && <button type="button" onClick={() => updateQuestion(index, { options: question.options.filter((_, itemIndex) => itemIndex !== optionIndex) })} className="text-slate-300 hover:text-rose-500"><Trash2 size={17} /></button>}
+                  </div>
+                ))}
+                <button type="button" onClick={() => updateQuestion(index, { options: [...question.options, ""] })} className="flex items-center gap-2 text-sm font-bold text-indigo-600"><ListPlus size={16} /> Add option</button>
+                <label className="block text-sm font-bold text-slate-600">Correct answer
+                  <select value={question.idealAnswer} onChange={(event) => updateQuestion(index, { idealAnswer: event.target.value })} className="mt-2 w-full rounded-xl border border-slate-200 bg-white p-3" required>
+                    <option value="">Select the correct option</option>
+                    {question.options.filter(Boolean).map((option) => <option key={option} value={option}>{option}</option>)}
+                  </select>
                 </label>
-                <input
-                  type="number"
-                  min="1"
-                  required
-                  className="w-24 p-2 border-2 rounded-xl outline-none focus:border-indigo-500 font-bold text-gray-700"
-                  value={q.maxMarks}
-                  onChange={(e) => {
-                    const newQ = [...questions];
-                    newQ[index].maxMarks = Number(e.target.value) || 0;
-                    setQuestions(newQ);
-                  }}
-                />
               </div>
-            </div>
-          ))}
-        </div>
+            )}
 
-        <div className="flex flex-col sm:flex-row gap-4">
-          <button
-            type="button"
-            onClick={addQuestion}
-            className="flex-1 p-5 border-2 border-dashed border-gray-200 rounded-2xl text-gray-400 font-black hover:text-indigo-600 hover:border-indigo-500 transition tracking-wider text-sm flex items-center justify-center gap-2"
-          >
-            <Plus size={18} /> ADD QUESTION
-          </button>
-          <button
-            type="submit"
-            className="flex-1 bg-indigo-600 text-white p-5 rounded-2xl font-black text-sm hover:bg-indigo-700 shadow-xl shadow-indigo-100 transition-colors tracking-wider"
-          >
-            PUBLISH ASSESSMENT
-          </button>
+            {question.type !== "mcq" && (
+              <label className="mt-4 block text-sm font-bold text-slate-600">Reference answer or grading rubric
+                <textarea value={question.idealAnswer} onChange={(event) => updateQuestion(index, { idealAnswer: event.target.value })} placeholder="Optional, but improves grading consistency..." rows={3} className="mt-2 w-full rounded-xl border border-slate-200 p-3" />
+              </label>
+            )}
+            <label className="mt-4 block text-sm font-bold text-slate-600">Maximum marks
+              <input type="number" min="1" max="100" value={question.maxMarks} onChange={(event) => updateQuestion(index, { maxMarks: Number(event.target.value) })} className="mt-2 block w-28 rounded-xl border border-slate-200 p-3" required />
+            </label>
+          </article>
+        ))}
+
+        <div className="flex flex-col gap-4 sm:flex-row">
+          <button type="button" onClick={() => setQuestions((current) => [...current, emptyQuestion(domain)])} className="flex flex-1 items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 p-4 font-black text-slate-500 hover:border-indigo-500 hover:text-indigo-600"><Plus size={18} /> Add question</button>
+          <button disabled={publishing || generating} className="flex-1 rounded-2xl bg-indigo-600 p-4 font-black text-white hover:bg-indigo-700 disabled:opacity-60">{publishing ? "Publishing..." : "Publish assessment"}</button>
         </div>
       </form>
     </div>

@@ -1,39 +1,23 @@
-// const express = require("express");
-// const router = express.Router();
-// const {
-//   submitTest,
-//   getStudentResults,
-//   getAllSubmissions,
-//   publishResult,
-// } = require("../controllers/submissionController");
-// const { protect, teacherOnly } = require("../middleware/authMiddleware");
-
-// router.post("/", protect, submitTest);
-// router.get("/my-results", protect, getStudentResults);
-// router.get("/all", protect, teacherOnly, getAllSubmissions); // Teacher viewing all
-// router.put("/:id/publish", protect, teacherOnly, publishResult); // Teacher publishing
-
-// module.exports = router;
-
 const express = require("express");
-const router = express.Router();
 const {
-  submitTest,
-  getStudentResults,
   getAllSubmissions,
+  getStudentResults,
+  getStudentSubmissionIds,
   publishResult,
+  submitTest,
 } = require("../controllers/submissionController");
-const { protect, teacherOnly } = require("../middleware/authMiddleware");
+const {
+  protect,
+  studentOnly,
+  teacherOnly,
+} = require("../middleware/authMiddleware");
 
-// --- STUDENT CORE WORKFLOW ROUTES ---
-router.post("/", protect, submitTest);
+const router = express.Router();
 
-// ✅ BULLETPROOF FIX: Supports both dashboard configurations to completely bypass frontend mismatch 404s
-router.get("/my-results", protect, getStudentResults);
-router.get("/my-submissions", protect, getStudentResults);
-
-// --- TEACHER CORE MANAGEMENT ROUTES ---
-router.get("/all", protect, teacherOnly, getAllSubmissions); // Teacher viewing all submissions
-router.put("/:id/publish", protect, teacherOnly, publishResult); // Teacher publishing results
+router.post("/", protect, studentOnly, submitTest);
+router.get("/my-results", protect, studentOnly, getStudentResults);
+router.get("/mine", protect, studentOnly, getStudentSubmissionIds);
+router.get("/all", protect, teacherOnly, getAllSubmissions);
+router.put("/:id/publish", protect, teacherOnly, publishResult);
 
 module.exports = router;

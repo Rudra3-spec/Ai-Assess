@@ -1,338 +1,112 @@
-// import { useEffect, useState } from "react";
-// import { useParams, useNavigate } from "react-router-dom";
-// import axios from "axios";
-// import toast from "react-hot-toast";
-// import Editor from "@monaco-editor/react"; // Run: npm install @monaco-editor/react
-// import SpeechInput from "../components/SpeechInput"; // The component we created earlier
-
-// const TestWindow = () => {
-//   const { id } = useParams();
-//   const navigate = useNavigate();
-//   const [test, setTest] = useState(null);
-//   const [answers, setAnswers] = useState([]);
-
-//   useEffect(() => {
-//     const fetchTest = async () => {
-//       const userInfo = JSON.parse(localStorage.getItem("userInfo"));
-//       if (!userInfo) {
-//         toast.error("Please login first");
-//         navigate("/");
-//         return;
-//       }
-
-//       try {
-//         const { data } = await axios.get(
-//           `http://localhost:5000/api/tests/${id}`,
-//           {
-//             headers: { Authorization: `Bearer ${userInfo.token}` },
-//           },
-//         );
-//         setTest(data);
-//         // Initialize answer array with empty strings
-//         setAnswers(
-//           data.questions.map((q) => ({ questionId: q._id, answerText: "" })),
-//         );
-//       } catch (err) {
-//         toast.error("Could not fetch test details");
-//       }
-//     };
-//     fetchTest();
-//   }, [id, navigate]);
-
-//   // Helper to update specific answer in the array
-//   const updateAnswer = (index, value) => {
-//     const newAnswers = [...answers];
-//     newAnswers[index].answerText = value;
-//     setAnswers(newAnswers);
-//   };
-
-//   const handleSubmit = async () => {
-//     const userInfo = JSON.parse(localStorage.getItem("userInfo"));
-//     try {
-//       await axios.post(
-//         "http://localhost:5000/api/submissions",
-//         {
-//           testPaperId: id,
-//           answers,
-//         },
-//         { headers: { Authorization: `Bearer ${userInfo.token}` } },
-//       );
-//       toast.success("Submitted! Awaiting AI Evaluation.");
-//       navigate("/student-dashboard");
-//     } catch (err) {
-//       toast.error("Submission failed");
-//     }
-//   };
-
-//   if (!test)
-//     return (
-//       <div className="p-10 text-center animate-pulse">
-//         Loading {test?.domain} Assessment...
-//       </div>
-//     );
-
-//   return (
-//     <div className="max-w-4xl mx-auto p-6 bg-white shadow-2xl min-h-screen my-10 rounded-2xl">
-//       {/* Header */}
-//       <div className="flex justify-between items-center border-b pb-4 mb-8">
-//         <div>
-//           <h1 className="text-3xl font-black text-gray-800">{test.title}</h1>
-//           <span className="bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
-//             Domain: {test.domain}
-//           </span>
-//         </div>
-//         <div className="text-right text-sm text-gray-500 font-mono">
-//           User: {JSON.parse(localStorage.getItem("userInfo"))?.name}
-//         </div>
-//       </div>
-
-//       {/* Questions Loop */}
-//       {test.questions.map((q, index) => (
-//         <div
-//           key={q._id}
-//           className="mb-12 p-6 rounded-xl border border-gray-100 bg-gray-50 shadow-sm"
-//         >
-//           <p className="font-bold text-xl text-gray-700 mb-4">
-//             <span className="text-indigo-600 mr-2">Q{index + 1}.</span>
-//             {q.questionText}
-//           </p>
-
-//           {/* DYNAMIC INPUT LOGIC BASED ON DOMAIN */}
-//           {test.domain === "Coding" ? (
-//             <div className="rounded-lg overflow-hidden border-2 border-gray-200">
-//               <Editor
-//                 height="350px"
-//                 defaultLanguage="javascript"
-//                 theme="vs-dark"
-//                 value={answers[index]?.answerText}
-//                 onChange={(value) => updateAnswer(index, value)}
-//                 options={{ fontSize: 14, minimap: { enabled: false } }}
-//               />
-//             </div>
-//           ) : test.domain === "Speech" ? (
-//             <SpeechInput
-//               onSpeechEnd={(transcript) => updateAnswer(index, transcript)}
-//             />
-//           ) : (
-//             <textarea
-//               className="w-full p-5 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 transition-all outline-none"
-//               rows="6"
-//               placeholder="Provide your detailed response here..."
-//               value={answers[index]?.answerText}
-//               onChange={(e) => updateAnswer(index, e.target.value)}
-//             />
-//           )}
-
-//           <div className="mt-3 text-right">
-//             <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">
-//               Marks: {q.maxMarks}
-//             </span>
-//           </div>
-//         </div>
-//       ))}
-
-//       {/* Footer / Submit */}
-//       <div className="mt-10 p-6 bg-indigo-50 rounded-2xl flex items-center justify-between">
-//         <p className="text-indigo-800 text-sm italic">
-//           Please review your answers before submitting. AI will evaluate
-//           immediately.
-//         </p>
-//         <button
-//           onClick={handleSubmit}
-//           className="bg-indigo-600 hover:bg-indigo-700 text-white px-10 py-4 rounded-xl font-black text-lg shadow-lg hover:shadow-indigo-200 transition-all active:scale-95"
-//         >
-//           Final Submission
-//         </button>
-//       </div>
-//     </div>
-//   );
-// };
-
-// export default TestWindow;
-
 import { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import axios from "axios";
+import { useNavigate, useParams } from "react-router-dom";
+import Editor from "@monaco-editor/react";
 import toast from "react-hot-toast";
-import Editor from "@monaco-editor/react"; // Run: npm install @monaco-editor/react
-import SpeechInput from "../components/SpeechInput"; // The component we created earlier
+import { ArrowLeft, Send } from "lucide-react";
+import SpeechInput from "../components/SpeechInput";
+import api, { errorMessage, getStoredUser } from "../lib/api";
 
 const TestWindow = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const [test, setTest] = useState(null);
   const [answers, setAnswers] = useState([]);
+  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    const fetchTest = async () => {
-      const userInfo = JSON.parse(localStorage.getItem("userInfo"));
-      if (!userInfo) {
-        toast.error("Please login first");
-        navigate("/");
-        return;
-      }
-
-      try {
-        const { data } = await axios.get(
-          `http://localhost:5000/api/tests/${id}`,
-          {
-            headers: { Authorization: `Bearer ${userInfo.token}` },
-          },
-        );
+    api.get(`/tests/${id}`)
+      .then(({ data }) => {
         setTest(data);
-        // Initialize answer array with empty strings
-        setAnswers(
-          data.questions.map((q) => ({ questionId: q._id, answerText: "" })),
-        );
-      } catch (err) {
-        toast.error("Could not fetch test details");
-      }
-    };
-    fetchTest();
+        setAnswers(data.questions.map((question) => ({
+          questionId: question._id,
+          answerText: "",
+        })));
+      })
+      .catch((error) => {
+        toast.error(errorMessage(error, "Could not load this assessment."));
+        navigate("/student-dashboard");
+      });
   }, [id, navigate]);
 
-  // Helper to update specific answer in the array
-  const updateAnswer = (index, value) => {
-    const newAnswers = [...answers];
-    newAnswers[index].answerText = value;
-    setAnswers(newAnswers);
+  const updateAnswer = (index, answerText) => {
+    setAnswers((current) =>
+      current.map((answer, answerIndex) =>
+        answerIndex === index ? { ...answer, answerText: answerText || "" } : answer,
+      ),
+    );
   };
 
   const handleSubmit = async () => {
-    const userInfo = JSON.parse(localStorage.getItem("userInfo"));
+    if (answers.some((answer) => !answer.answerText.trim())) {
+      toast.error("Answer every question before submitting.");
+      return;
+    }
+    setSubmitting(true);
     try {
-      await axios.post(
-        "http://localhost:5000/api/submissions",
-        {
-          testPaperId: id,
-          answers,
-        },
-        { headers: { Authorization: `Bearer ${userInfo.token}` } },
-      );
-      toast.success("Submitted! Awaiting AI Evaluation.");
+      await api.post("/submissions", { testPaperId: id, answers });
+      toast.success("Assessment submitted. Your teacher can now review it.");
       navigate("/student-dashboard");
-    } catch (err) {
-      toast.error("Submission failed");
+    } catch (error) {
+      toast.error(errorMessage(error, "Submission failed."));
+    } finally {
+      setSubmitting(false);
     }
   };
 
-  if (!test)
-    return (
-      <div className="p-10 text-center animate-pulse text-lg font-bold text-gray-500">
-        Loading Assessment...
-      </div>
-    );
+  if (!test) return <p className="p-10 text-center font-bold text-slate-400">Loading assessment...</p>;
 
   return (
-    <div className="max-w-4xl mx-auto p-6 bg-white shadow-2xl min-h-screen my-10 rounded-2xl">
-      {/* Header */}
-      <div className="flex justify-between items-center border-b pb-4 mb-8">
-        <div>
-          <h1 className="text-3xl font-black text-gray-800 tracking-tight">
-            {test.title}
-          </h1>
-          <span className="bg-indigo-100 text-indigo-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider mt-2 inline-block">
-            Domain: {test.domain}
-          </span>
-        </div>
-        <div className="text-right text-sm text-gray-500 font-mono">
-          User: {JSON.parse(localStorage.getItem("userInfo"))?.name}
-        </div>
-      </div>
-
-      {/* Questions Loop */}
-      {test.questions.map((q, index) => (
-        <div
-          key={q._id}
-          className="mb-12 p-6 rounded-xl border border-gray-100 bg-gray-50 shadow-sm"
-        >
-          <p className="font-bold text-xl text-gray-700 mb-4">
-            <span className="text-indigo-600 mr-2">Q{index + 1}.</span>
-            {q.questionText}
-          </p>
-
-          {/* DYNAMIC INPUT LOGIC BASED ON DOMAIN */}
-          {test.domain === "Coding" ? (
-            <div className="rounded-lg overflow-hidden border-2 border-gray-200">
-              <Editor
-                height="350px"
-                defaultLanguage="javascript"
-                theme="vs-dark"
-                value={answers[index]?.answerText}
-                onChange={(value) => updateAnswer(index, value)}
-                options={{ fontSize: 14, minimap: { enabled: false } }}
-              />
-            </div>
-          ) : test.domain === "Speech" ? (
-            <SpeechInput
-              onSpeechEnd={(transcript) => updateAnswer(index, transcript)}
-            />
-          ) : test.domain === "MCQs" ? (
-            /* ✅ NEW MCQ OPTION RENDER INTERFACE */
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
-              {q.options?.map((opt, optIdx) => {
-                const optionLetter = String.fromCharCode(65 + optIdx); // A, B, C, D...
-                const isSelected = answers[index]?.answerText === opt;
-
-                return (
-                  <label
-                    key={optIdx}
-                    className={`flex items-center gap-4 p-4 border-2 rounded-2xl cursor-pointer transition-all ${
-                      isSelected
-                        ? "border-indigo-600 bg-indigo-50/70 shadow-sm"
-                        : "border-gray-200 hover:border-indigo-200 bg-white"
-                    }`}
-                  >
-                    <input
-                      type="radio"
-                      name={`question-${index}`}
-                      value={opt}
-                      checked={isSelected}
-                      className="w-4 h-4 text-indigo-600 border-gray-300 focus:ring-indigo-500"
-                      onChange={() => updateAnswer(index, opt)}
-                    />
-                    <span className="text-sm font-black text-gray-400">
-                      ({optionLetter})
-                    </span>
-                    <span className="text-sm font-bold text-gray-700">
-                      {opt}
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-          ) : (
-            <textarea
-              className="w-full p-5 border-2 border-gray-200 rounded-xl focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 transition-all outline-none font-medium text-gray-700"
-              rows="6"
-              placeholder="Provide your detailed response here..."
-              value={answers[index]?.answerText}
-              onChange={(e) => updateAnswer(index, e.target.value)}
-            />
-          )}
-
-          <div className="mt-3 text-right">
-            <span className="text-xs font-bold text-gray-400 uppercase tracking-widest">
-              Marks: {q.maxMarks}
-            </span>
+    <main className="min-h-screen bg-slate-100 px-4 py-8">
+      <div className="mx-auto max-w-5xl">
+        <button onClick={() => navigate("/student-dashboard")} className="mb-5 flex items-center gap-2 font-bold text-slate-500 hover:text-indigo-600"><ArrowLeft size={18} /> Exit assessment</button>
+        <header className="rounded-3xl bg-slate-950 p-7 text-white shadow-xl">
+          <p className="text-xs font-black uppercase tracking-[0.2em] text-indigo-300">{test.domain}</p>
+          <div className="mt-2 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <h1 className="text-3xl font-black">{test.title}</h1>
+            <p className="text-sm text-slate-400">{getStoredUser()?.name} · {test.questions.length} questions</p>
           </div>
-        </div>
-      ))}
+        </header>
 
-      {/* Footer / Submit */}
-      <div className="mt-10 p-6 bg-indigo-50 rounded-2xl flex items-center justify-between">
-        <p className="text-indigo-800 text-sm italic">
-          Please review your answers before submitting. AI will evaluate
-          immediately.
-        </p>
-        <button
-          onClick={handleSubmit}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white px-10 py-4 rounded-xl font-black text-lg shadow-lg hover:shadow-indigo-200 transition-all active:scale-95"
-        >
-          Final Submission
-        </button>
+        <div className="mt-6 space-y-6">
+          {test.questions.map((question, index) => (
+            <section key={question._id} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
+              <div className="flex items-start justify-between gap-5">
+                <h2 className="text-lg font-bold text-slate-800"><span className="mr-2 text-indigo-600">Q{index + 1}.</span>{question.questionText}</h2>
+                <span className="whitespace-nowrap rounded-full bg-slate-100 px-3 py-1 text-xs font-black text-slate-500">{question.maxMarks} marks</span>
+              </div>
+              <div className="mt-5">
+                {question.type === "code" ? (
+                  <div className="overflow-hidden rounded-2xl border border-slate-300">
+                    <Editor height="360px" defaultLanguage="javascript" theme="vs-dark" value={answers[index]?.answerText} onChange={(value) => updateAnswer(index, value)} options={{ fontSize: 14, minimap: { enabled: false }, automaticLayout: true }} />
+                  </div>
+                ) : question.type === "speech" ? (
+                  <SpeechInput onSpeechEnd={(transcript) => updateAnswer(index, transcript)} />
+                ) : question.type === "mcq" ? (
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {question.options.map((option, optionIndex) => (
+                      <label key={option} className={`flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-4 ${answers[index]?.answerText === option ? "border-indigo-600 bg-indigo-50" : "border-slate-200 hover:border-indigo-200"}`}>
+                        <input type="radio" name={`question-${question._id}`} checked={answers[index]?.answerText === option} onChange={() => updateAnswer(index, option)} />
+                        <span className="font-black text-slate-400">{String.fromCharCode(65 + optionIndex)}</span>
+                        <span className="font-medium text-slate-700">{option}</span>
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <textarea rows={7} value={answers[index]?.answerText} onChange={(event) => updateAnswer(index, event.target.value)} placeholder="Write a clear, complete response..." className="w-full rounded-2xl border-2 border-slate-200 p-4 outline-none focus:border-indigo-500" />
+                )}
+              </div>
+            </section>
+          ))}
+        </div>
+
+        <div className="mt-6 flex flex-col items-center justify-between gap-4 rounded-3xl bg-white p-6 shadow-sm sm:flex-row">
+          <p className="text-sm text-slate-500">Review every response. Submission is final.</p>
+          <button onClick={handleSubmit} disabled={submitting} className="flex items-center gap-2 rounded-xl bg-indigo-600 px-8 py-4 font-black text-white hover:bg-indigo-700 disabled:opacity-60">
+            <Send size={18} /> {submitting ? "Submitting..." : "Final submission"}
+          </button>
+        </div>
       </div>
-    </div>
+    </main>
   );
 };
 

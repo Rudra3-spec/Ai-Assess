@@ -1,45 +1,56 @@
-const express = require("express");
-const mongoose = require("mongoose");
 const cors = require("cors");
 const dotenv = require("dotenv");
-
-// Import Routes
-const authRoutes = require("./routes/authRoutes");
+const express = require("express");
+const mongoose = require("mongoose");
 
 dotenv.config();
+
+const requiredEnvironment = ["MONGO_URI", "JWT_SECRET"];
+const missingEnvironment = requiredEnvironment.filter((key) => !process.env[key]);
+if (missingEnvironment.length) {
+  throw new Error(`Missing environment variables: ${missingEnvironment.join(", ")}`);
+}
+
 const app = express();
+const allowedOrigins = (process.env.CLIENT_ORIGIN || "http://localhost:5173")
+  .split(",")
+  .map((origin) => origin.trim());
 
-// Middleware
-app.use(cors());
-app.use(express.json());
+app.disable("x-powered-by");
+app.use(cors({ origin: allowedOrigins }));
+app.use(express.json({ limit: "15mb" }));
 
-// Routes Integration
-app.use("/api/auth", authRoutes);
+app.get("/api/health", (req, res) => {
+  res.json({ status: "ok", database: mongoose.connection.readyState === 1 });
+});
+app.use("/api/auth", require("./routes/authRoutes"));
 app.use("/api/tests", require("./routes/testRoutes"));
 app.use("/api/submissions", require("./routes/submissionRoutes"));
 app.use("/api/ai", require("./routes/aiRoutes"));
 
-// Database Connection
-mongoose
-  .connect(process.env.MONGO_URI)
-  .then(() => console.log("✅ MongoDB Connected"))
-  .catch((err) => {
-    console.error("❌ DB Connection Error:");
-    console.error(err.message);
-    process.exit(1); // Stop the server if DB connection fails
-  });
-
-// Basic Health Check Route
-app.get("/", (req, res) => res.send("🚀 AI Assessment API is running..."));
-
-// Error Handling Middleware (Optional but recommended)
-app.use((err, req, res, next) => {
-  const statusCode = res.statusCode === 200 ? 500 : res.statusCode;
-  res.status(statusCode).json({
-    message: err.message,
-    stack: process.env.NODE_ENV === "production" ? null : err.stack,
+app.use((req, res) => res.status(404).json({ message: "Route not found." }));
+app.use((error, req, res, next) => {
+  console.error(error);
+  res.status(error.status || 500).json({
+    message: error.message || "Unexpected server error.",
   });
 });
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+const PORT = Number(process.env.PORT) || 5000;
+
+console.log("Connecting to MongoDB...");
+mongoose
+  .connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: 10000 })
+  .then(() => {
+    console.log("MongoDB connected.");
+    app.listen(PORT, () =>
+      console.log(`AI Assessment API listening on http://localhost:${PORT}`),
+    );
+  })
+  .catch((error) => {
+    console.error("Database connection failed:", error.message);
+    console.error(
+      "Check MONGO_URI, Atlas Network Access/IP allowlist, database credentials, and internet access.",
+    );
+    process.exit(1);
+  });

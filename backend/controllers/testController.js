@@ -1,76 +1,121 @@
+const mongoose = require("mongoose");
+const Submission = require("../models/Submission");
 const TestPaper = require("../models/TestPaper");
-const Submission = require("../models/Submission"); // REQUIRED: Fixes the 500 error
 
-// Create a new Test Paper
+const allowedDomains = new Set([
+  "Coding",
+  "Mathematics",
+  "Speech",
+  "Writing",
+  "Aptitude",
+  "MCQs",
+]);
+
+const normalizeQuestions = (questions, domain) => {
+  if (!Array.isArray(questions) || questions.length === 0 || questions.length > 50) {
+    throw new Error("Add between 1 and 50 questions.");
+  }
+
+  return questions.map((question, index) => {
+    const questionText = String(question.questionText || "").trim();
+    const maxMarks = Number(question.maxMarks);
+    const options = Array.isArray(question.options)
+      ? question.options.map((option) => String(option).trim()).filter(Boolean)
+      : [];
+    const idealAnswer = String(question.idealAnswer || "").trim();
+    const allowedTypes = new Set(["code", "subjective", "mcq", "speech"]);
+    const inferredType =
+      domain === "MCQs"
+        ? "mcq"
+        : domain === "Coding"
+          ? "code"
+          : domain === "Speech"
+            ? "speech"
+            : "subjective";
+    const type = allowedTypes.has(question.type) ? question.type : inferredType;
+
+    if (!questionText || !Number.isFinite(maxMarks) || maxMarks < 1 || maxMarks > 100) {
+      throw new Error(`Question ${index + 1} is incomplete or has invalid marks.`);
+    }
+    if (type === "mcq" && (options.length < 2 || !options.includes(idealAnswer))) {
+      throw new Error(`Question ${index + 1} needs at least two choices and a correct answer.`);
+    }
+
+    return {
+      questionText,
+      maxMarks,
+      idealAnswer,
+      options: type === "mcq" ? options : [],
+      type,
+    };
+  });
+};
+
 exports.createTest = async (req, res) => {
-  try {
-    const { title, domain, questions } = req.body;
+  const title = String(req.body.title || "").trim();
+  const domain = String(req.body.domain || "");
 
-    const newTest = await TestPaper.create({
+  if (!title || !allowedDomains.has(domain)) {
+    return res.status(400).json({ message: "A title and valid assessment domain are required." });
+  }
+
+  try {
+    const questions = normalizeQuestions(req.body.questions, domain);
+    const test = await TestPaper.create({
       title,
       domain,
       questions,
-      createdBy: req.user.id, // From protect middleware
+      createdBy: req.user.id,
     });
-
-    res.status(201).json(newTest);
+    return res.status(201).json(test);
   } catch (error) {
-    res.status(500).json({
-      message: "Failed to create test",
-      error: error.message,
-    });
+    return res.status(400).json({ message: error.message || "Failed to create assessment." });
   }
 };
 
-// Get all tests (for students to browse)
 exports.getAllTests = async (req, res) => {
   try {
-    const tests = await TestPaper.find().populate("createdBy", "name");
-    res.json(tests);
+    const query = req.user.role === "teacher" ? { createdBy: req.user.id } : {};
+    const tests = await TestPaper.find(query)
+      .populate("createdBy", "name")
+      .sort({ createdAt: -1 });
+    return res.json(tests);
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    return res.status(500).json({ message: "Could not load assessments." });
   }
 };
 
-// Get a single test by ID
 exports.getTestById = async (req, res) => {
-  try {
-    const test = await TestPaper.findById(req.params.id);
-    if (!test) return res.status(404).json({ message: "Test not found" });
-    res.json(test);
-  } catch (error) {
-    res.status(500).json({ message: error.message });
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid assessment id." });
   }
+
+  const test = await TestPaper.findById(req.params.id);
+  if (!test) return res.status(404).json({ message: "Assessment not found." });
+  if (req.user.role === "teacher" && String(test.createdBy) !== req.user.id) {
+    return res.status(404).json({ message: "Assessment not found or not owned by you." });
+  }
+
+  const payload = test.toObject();
+  if (req.user.role === "student") {
+    payload.questions = payload.questions.map(({ idealAnswer, ...question }) => question);
+  }
+  return res.json(payload);
 };
 
-// Delete a test and its submissions
 exports.deleteTest = async (req, res) => {
-  try {
-    const testId = req.params.id;
-
-    // Find the test first
-    const test = await TestPaper.findById(testId);
-
-    if (!test) {
-      return res.status(404).json({ message: "Test not found" });
-    }
-
-    // 1. Delete all student submissions associated with this test
-    // This prevents database clutter
-    await Submission.deleteMany({ testPaper: testId });
-
-    // 2. Delete the test paper itself
-    await TestPaper.findByIdAndDelete(testId);
-
-    res.json({
-      message: "Test and all related submissions deleted successfully",
-    });
-  } catch (error) {
-    // Printing the error to your terminal helps you debug faster
-    console.error("Delete Test Error:", error);
-    res.status(500).json({
-      message: "Server Error: Could not delete test",
-      error: error.message,
-    });
+  if (!mongoose.isValidObjectId(req.params.id)) {
+    return res.status(400).json({ message: "Invalid assessment id." });
   }
+
+  const test = await TestPaper.findOne({ _id: req.params.id, createdBy: req.user.id });
+  if (!test) {
+    return res.status(404).json({ message: "Assessment not found or not owned by you." });
+  }
+
+  await Promise.all([
+    Submission.deleteMany({ testPaper: test._id }),
+    TestPaper.deleteOne({ _id: test._id }),
+  ]);
+  return res.json({ message: "Assessment and related submissions deleted." });
 };

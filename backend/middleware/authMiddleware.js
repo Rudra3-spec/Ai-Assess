@@ -1,28 +1,29 @@
 const jwt = require("jsonwebtoken");
 
 const protect = (req, res, next) => {
-  let token = req.headers.authorization;
+  const [scheme, token] = String(req.headers.authorization || "").split(" ");
 
-  if (token && token.startsWith("Bearer")) {
-    try {
-      token = token.split(" ")[1];
-      const decoded = jwt.verify(token, process.env.JWT_SECRET);
-      req.user = decoded;
-      next();
-    } catch (error) {
-      res.status(401).json({ message: "Not authorized, token failed" });
-    }
-  } else {
-    res.status(401).json({ message: "No token, authorization denied" });
+  if (scheme !== "Bearer" || !token) {
+    return res.status(401).json({ message: "Authentication required." });
+  }
+
+  try {
+    req.user = jwt.verify(token, process.env.JWT_SECRET);
+    return next();
+  } catch (error) {
+    return res.status(401).json({ message: "Your session is invalid or expired." });
   }
 };
 
-const teacherOnly = (req, res, next) => {
-  if (req.user && req.user.role === "teacher") {
-    next();
-  } else {
-    res.status(403).json({ message: "Access denied: Teachers only" });
+const roleOnly = (role) => (req, res, next) => {
+  if (req.user?.role !== role) {
+    return res.status(403).json({ message: `Access denied: ${role}s only.` });
   }
+  return next();
 };
 
-module.exports = { protect, teacherOnly };
+module.exports = {
+  protect,
+  studentOnly: roleOnly("student"),
+  teacherOnly: roleOnly("teacher"),
+};
